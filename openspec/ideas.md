@@ -10,7 +10,7 @@
 | IDEA-002 | 2026-12-10 | USB 名称可能是 Program，希望连接后读取并显示名称、版本和其他参数 | 已实现 | USB 原名与识别型号分别展示，额外版本字段保持原文 |
 | IDEA-003 | 2026-12-10 | 提交代码后自动发布 GitHub Pages，让自己和别人直接体验 | 已实现 | [github-pages](specs/github-pages/spec.md)，[在线页面](https://typochecker.github.io/nizweb/) |
 | IDEA-004 | 2026-12-10 | “将地址放到 about 中，一点击就能跳转，方便体验” | 已实现 | GitHub 仓库 About 的 Website 指向在线页面 |
-| IDEA-005 | 2026-12-10 | “界面太松散了，应该把这些参数都列到一起，紧凑一些，并且这个头部太大了” | 已实现，待发布 | [compact-device-inspector](changes/compact-device-inspector/proposal.md)，缩小头部并集中排列参数；[验证记录](changes/compact-device-inspector/verification.md) |
+| IDEA-005 | 2026-12-10 | “界面太松散了，应该把这些参数都列到一起，紧凑一些，并且这个头部太大了” | 已实现 | [compact-device-inspector](changes/compact-device-inspector/proposal.md)，缩小头部并集中排列参数，已发布；[验证记录](changes/compact-device-inspector/verification.md) |
 | IDEA-006 | 2026-12-10 | “建立openspec，我有很多想法，需要都记录下来” | 已建立 | 本目录、想法收件箱、基线规范及 Codex 项目约定已建立；后续想法继续追加 |
 | IDEA-007 | 2026-12-10 | 参考原项目和其他项目的通信、协议与格式，自己实现项目 | 持续进行 | [设计草案与资料来源](../docs/design.md)。复用代码时保留适用的许可声明 |
 

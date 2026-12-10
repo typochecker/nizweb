@@ -8,7 +8,7 @@
 ## 2. Integration and delivery
 
 - [x] 2.1 运行 pnpm check 和 OpenSpec 严格校验，记录结果并同步已交付布局规范和想法状态。
-- [ ] 2.2 推送变更并等待 GitHub Pages 工作流成功，核对公开页面加载新构建。
+- [x] 2.2 推送变更并等待 GitHub Pages 工作流成功，核对公开页面加载新构建。
 
 ## Workflow follow-up
 
