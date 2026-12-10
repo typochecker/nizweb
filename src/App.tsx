@@ -16,24 +16,18 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
   const firmware = device.firmware;
   const directionNames = { input: '输入', output: '输出', feature: '特征' };
   return <>
-    <section className="information-section" aria-labelledby="identity-title">
-      <div className="section-heading"><h3 id="identity-title">设备身份</h3><span>来自 USB 描述符</span></div>
+    <section className="information-section" aria-labelledby="parameters-title">
+      <div className="section-heading"><h3 id="parameters-title">设备参数</h3><span>USB 描述符 / F9 版本查询</span></div>
       <dl className="information-grid">
         <InfoField label="USB 设备名称">{device.productName || '设备未提供'}</InfoField>
+        <InfoField label="识别型号">{device.model || (firmware ? '待识别' : '等待固件响应')}</InfoField>
         <InfoField label="厂商 ID"><code>{hexId(device.vendorId)}</code></InfoField>
         <InfoField label="产品 ID"><code>{hexId(device.productId)}</code></InfoField>
-        <InfoField label="识别型号">{device.model || (firmware ? '待识别' : '等待固件响应')}</InfoField>
-        <InfoField label="配置接口">{device.configurationInterface ? '已匹配 64 字节配置接口' : '报告格式待支持'}</InfoField>
-        <InfoField label="顶层 Collection">{device.collections.length} 个</InfoField>
-      </dl>
-    </section>
-
-    <section className="information-section" aria-labelledby="firmware-title">
-      <div className="section-heading"><h3 id="firmware-title">固件信息</h3><span>来自 F9 版本查询</span></div>
-      <dl className="information-grid firmware-grid">
         <InfoField label="设备系列"><code>{firmware?.family || '等待响应'}</code></InfoField>
         <InfoField label="固件版本"><code className="version-value">{firmware?.version || '等待响应'}</code></InfoField>
         <InfoField label="额外版本字段"><code>{firmware?.extraFields.join(' · ') || '—'}</code></InfoField>
+        <InfoField label="顶层 Collection">{device.collections.length} 个</InfoField>
+        <InfoField label="配置接口">{device.configurationInterface ? '已匹配 64 字节配置接口' : '报告格式待支持'}</InfoField>
         <InfoField label="完整版本响应"><code>{firmware?.raw || '等待响应'}</code></InfoField>
       </dl>
       {firmware?.extraFields.length ? <p className="field-note">额外字段按设备原文显示，具体含义待核实。</p> : null}
@@ -72,24 +66,21 @@ export function App({ inspector, environmentError }: Props) {
 
   return <div className="app-shell">
     <header className="site-header">
-      <a className="brand" href="./" aria-label="nizweb 首页">niz<span>web</span><span className="brand-dot" aria-hidden="true" /></a>
+      <div className="header-title">
+        <a className="brand" href="./" aria-label="nizweb 首页">niz<span>web</span><span className="brand-dot" aria-hidden="true" /></a>
+        <h1>设备信息</h1>
+      </div>
       <a className="source-link" href="https://github.com/typochecker/nizweb" target="_blank" rel="noreferrer">GitHub 源码</a>
     </header>
 
     <main>
-      <section className="intro" aria-labelledby="page-title">
-        <p className="intro-label">NiZ 键盘 · USB / WebHID</p>
-        <h1 id="page-title">连接键盘，<br className="mobile-break" />查看设备信息。</h1>
-        <p className="intro-description">直接读取设备名称、固件版本与 HID 接口信息。</p>
-      </section>
-
       <section className="connection-panel" aria-label="连接键盘">
         <div className="connection-copy">
           <div className="connection-status" role="status" aria-live="polite">
             <span className={`status-light ${state.connected ? 'connected' : ''} ${state.busy ? 'busy' : ''}`} aria-hidden="true" />
             <strong>{status}</strong>
           </div>
-          <p>{state.connected ? '连接已建立，可以重新探测或查看下方信息。' : '使用 USB 数据线连接键盘，授权窗口中可能显示为 Program。'}</p>
+          {!state.connected && <p>使用 USB 数据线连接键盘，授权窗口中可能显示为 Program。</p>}
         </div>
         <div className="connection-actions">
           {state.connected ? <>
@@ -106,12 +97,11 @@ export function App({ inspector, environmentError }: Props) {
 
       {device ? <article className="device-panel" aria-label="设备探测结果" aria-busy={state.busy}>
         <header className="device-header">
-          <div><p className="panel-label">{state.connected ? '当前设备' : '最近一次连接的设备'}</p><h2>{deviceTitle}</h2></div>
-          {device.queriedAt && <p className="query-time">上次探测<br /><time dateTime={device.queriedAt}>{new Date(device.queriedAt).toLocaleString('zh-CN')}</time></p>}
+          <div className="device-title"><h2>{deviceTitle}</h2><p className="panel-label">{state.connected ? '当前设备' : '最近一次连接的设备'}</p></div>
+          {device.queriedAt && <p className="query-time">上次探测 <time dateTime={device.queriedAt}>{new Date(device.queriedAt).toLocaleString('zh-CN')}</time></p>}
         </header>
         <DeviceDetails device={device} />
       </article> : <section className="empty-panel" aria-label="连接准备">
-        <div className="empty-symbol" aria-hidden="true"><span /><span /><span /></div>
         <div><h2>准备好你的 NiZ 键盘</h2><p>连接后，设备的 USB 信息与固件查询结果会显示在这里。</p></div>
         <dl className="requirements">
           <div><dt>连接方式</dt><dd>USB 数据线</dd></div>

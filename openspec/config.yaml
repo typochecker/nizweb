@@ -1,0 +1,40 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Project: typochecker/nizweb, a browser-based NiZ keyboard inspector.
+  Stack: React 19, TypeScript, Vite 8, pnpm 11, Node.js 24.
+  Current scope: WebHID connection, USB/HID descriptors and read-only F9 firmware query.
+  Preserve USB productName (such as Program); show a recognized model separately.
+  Preserve the complete firmware response and extra fields whose meaning is unknown.
+  WebHID Report ID 0 is separate from the 64-byte protocol payload.
+  Deploy main to https://typochecker.github.io/nizweb/ through GitHub Actions.
+  Run pnpm check for application changes; use visual checks for layout changes.
+  openspec/ideas.md records user ideas and their status; docs/design.md contains earlier research and unconfirmed roadmap proposals.
+  openspec/specs describes delivered behavior; openspec/changes describes a proposed or ongoing change.
+  An idea alone does not authorize implementation; preserve its wording and record open questions.
+  Keep protocol evidence and hypotheses distinguishable. Do not infer capabilities from USB names alone.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

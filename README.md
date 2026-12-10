@@ -2,7 +2,7 @@
 
 通过浏览器连接 NiZ 键盘，探测并展示真实设备信息。
 
-[在线使用](https://typochecker.github.io/nizweb/) · [设计草案](docs/design.md)
+[在线使用](https://typochecker.github.io/nizweb/) · [想法记录](openspec/ideas.md) · [OpenSpec](openspec/README.md) · [设计草案](docs/design.md)
 
 当前优先适配原有 ATOM68 / 68EC 系列的 USB 配置接口。
 
