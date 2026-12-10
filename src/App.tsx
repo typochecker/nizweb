@@ -61,7 +61,12 @@ function DeviceDetails({ device }: { device: DeviceInfo }) {
 export function App({ inspector, environmentError }: Props) {
   const state = useSyncExternalStore(inspector.subscribe, inspector.getSnapshot);
   const device = state.device;
-  const status = state.progress || (state.connected ? '已连接' : device ? '已断开连接' : '等待连接');
+  const status = state.progress || (state.connected ? '已连接' : state.error ? '连接未完成' : '未连接');
+  const connectionHint = state.authorizedCount === 1
+    ? '已授权的键盘可直接连接，无需再次选择。'
+    : state.authorizedCount > 1
+      ? `发现 ${state.authorizedCount} 台已授权键盘，请选择要连接的设备。`
+      : '使用 USB 数据线连接键盘，首次授权时设备可能显示为 Program。';
   const deviceTitle = device?.model || device?.firmware?.family || device?.productName || '设备信息';
 
   return <div className="app-shell">
@@ -80,7 +85,7 @@ export function App({ inspector, environmentError }: Props) {
             <span className={`status-light ${state.connected ? 'connected' : ''} ${state.busy ? 'busy' : ''}`} aria-hidden="true" />
             <strong>{status}</strong>
           </div>
-          {!state.connected && <p>使用 USB 数据线连接键盘，授权窗口中可能显示为 Program。</p>}
+          {!state.connected && <p>{connectionHint}</p>}
         </div>
         <div className="connection-actions">
           {state.connected ? <>
@@ -89,6 +94,9 @@ export function App({ inspector, environmentError }: Props) {
           </> : <button className="button primary" disabled={state.busy || Boolean(environmentError)} onClick={() => { void inspector.connect(); }}>
             {state.busy ? '正在连接…' : device ? '重新连接设备' : '连接设备'}
           </button>}
+          {state.authorizedCount > 0 && <button className="button secondary" disabled={state.busy || Boolean(environmentError)} onClick={() => { void inspector.connect(true); }}>更换设备</button>}
+          {!state.connected && device && !state.busy && <button className="button secondary" onClick={() => { void inspector.disconnect(); }}>清空信息</button>}
+          {!state.connected && state.busy && <button className="button secondary" onClick={() => { void inspector.disconnect(); }}>取消连接</button>}
         </div>
       </section>
 
@@ -97,7 +105,7 @@ export function App({ inspector, environmentError }: Props) {
 
       {device ? <article className="device-panel" aria-label="设备探测结果" aria-busy={state.busy}>
         <header className="device-header">
-          <div className="device-title"><h2>{deviceTitle}</h2><p className="panel-label">{state.connected ? '当前设备' : '最近一次连接的设备'}</p></div>
+          <div className="device-title"><h2>{deviceTitle}</h2><p className="panel-label">{state.connected ? '当前设备' : '本次探测信息'}</p></div>
           {device.queriedAt && <p className="query-time">上次探测 <time dateTime={device.queriedAt}>{new Date(device.queriedAt).toLocaleString('zh-CN')}</time></p>}
         </header>
         <DeviceDetails device={device} />

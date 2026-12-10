@@ -17,3 +17,4 @@ else if (policy && !policy.allowsFeature('hid')) environmentError = '此页面�
 
 const inspector = new DeviceInspector(hid);
 createRoot(document.getElementById('root')!).render(<App inspector={inspector} environmentError={environmentError} />);
+if (!environmentError) void inspector.restore();

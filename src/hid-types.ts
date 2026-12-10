@@ -30,6 +30,7 @@ export interface HidDevice extends EventTarget {
 }
 
 export interface HidAccess extends EventTarget {
+  getDevices(): Promise<HidDevice[]>;
   requestDevice(options: {
     filters: { vendorId: number; productId: number; usagePage: number; usage: number }[];
   }): Promise<HidDevice[]>;

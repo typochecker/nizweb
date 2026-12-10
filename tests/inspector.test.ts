@@ -38,10 +38,20 @@ class FakeDevice extends EventTarget implements HidDevice {
 
 class FakeHid extends EventTarget implements HidAccess {
   selection: HidDevice[];
+  authorized: HidDevice[] = [];
   constructor(device = new FakeDevice()) { super(); this.selection = [device]; }
-  requestDevice = vi.fn(async () => this.selection);
+  getDevices = vi.fn(async () => this.authorized);
+  requestDevice = vi.fn(async () => {
+    this.authorized = [...new Set([...this.authorized, ...this.selection])];
+    return this.selection;
+  });
+  plug(device: FakeDevice) {
+    this.authorized = [...new Set([...this.authorized, device])];
+    this.dispatchEvent(Object.assign(new Event('connect'), { device }));
+  }
   unplug(device: FakeDevice) {
     device.opened = false;
+    this.authorized = this.authorized.filter(candidate => candidate !== device);
     this.dispatchEvent(Object.assign(new Event('disconnect'), { device }));
   }
 }
@@ -165,7 +175,8 @@ describe('connection lifecycle', () => {
     await inspector.connect();
     const previous = inspector.getSnapshot().device;
     hid.selection = [];
-    await inspector.connect();
+    await inspector.connect(true);
+    expect(hid.requestDevice).toHaveBeenCalledTimes(2);
     expect(inspector.getSnapshot()).toMatchObject({ connected: true, busy: false, error: null });
     expect(inspector.getSnapshot().device).toBe(previous);
   });
@@ -193,12 +204,12 @@ describe('connection lifecycle', () => {
     const { device, hid, inspector } = setup();
     device.reply = false;
     const connecting = inspector.connect();
-    await vi.waitFor(() => expect(device.sendReport).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(device.sendReport).toHaveBeenCalledOnce(), { interval: 1 });
     hid.unplug(device);
     await connecting;
     device.emit(versionReport());
     expect(inspector.getSnapshot()).toMatchObject({ connected: false, busy: false, progress: null, error: null });
-    expect(inspector.getSnapshot().device?.firmware).toBeNull();
+    expect(inspector.getSnapshot().device).toBeNull();
   });
 
   it('disposes an outstanding picker without opening the late selection', async () => {
@@ -212,14 +223,192 @@ describe('connection lifecycle', () => {
     expect(device.open).not.toHaveBeenCalled();
   });
 
-  it('serializes refreshes and keeps the last received information after disconnecting', async () => {
+  it('serializes refreshes and clears all information immediately on disconnect', async () => {
     const { device, inspector } = setup();
     await inspector.connect();
     const refresh = inspector.refresh();
     await inspector.refresh();
     await refresh;
     expect(device.sendReport).toHaveBeenCalledTimes(2);
+    const disconnecting = inspector.disconnect();
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, device: null, error: null });
+    await disconnecting;
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, busy: false, device: null });
+    expect(device.opened).toBe(false);
+  });
+
+  it('automatically restores exactly one compatible authorized keyboard without a picker', async () => {
+    const { hid, device, inspector } = setup();
+    hid.authorized = [device];
+    await inspector.restore();
+    expect(hid.requestDevice).not.toHaveBeenCalled();
+    expect(inspector.getSnapshot()).toMatchObject({ connected: true, authorizedCount: 1,
+      device: { firmware: { version: 'V1.4.1' } } });
+  });
+
+  it('waits for a click when no devices are authorized, then opens the picker synchronously', async () => {
+    const { hid, device, inspector } = setup();
+    await inspector.restore();
+    expect(device.open).not.toHaveBeenCalled();
+    expect(hid.requestDevice).not.toHaveBeenCalled();
+    const connecting = inspector.connect();
+    expect(hid.requestDevice).toHaveBeenCalledOnce();
+    await connecting;
+    expect(inspector.getSnapshot().connected).toBe(true);
+  });
+
+  it('does not guess between multiple authorized keyboards', async () => {
+    const { hid, device, inspector } = setup();
+    const other = new FakeDevice();
+    hid.authorized = [device, other];
+    await inspector.restore();
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, authorizedCount: 2 });
+    expect(device.open).not.toHaveBeenCalled();
+    expect(other.open).not.toHaveBeenCalled();
+    const connecting = inspector.connect();
+    expect(hid.requestDevice).toHaveBeenCalledOnce();
+    await connecting;
+    expect(device.opened).toBe(true);
+    expect(other.opened).toBe(false);
+  });
+
+  it('filters unrelated interfaces and duplicate references before automatic connection', async () => {
+    const { hid, device, inspector } = setup();
+    const unrelated = new FakeDevice();
+    unrelated.collections[0].usagePage = 1;
+    const unsupported = new FakeDevice();
+    unsupported.collections[0].outputReports[0].items[0].reportCount = 63;
+    hid.authorized = [unrelated, device, unsupported, device];
+    await inspector.restore();
+    expect(inspector.getSnapshot()).toMatchObject({ connected: true, authorizedCount: 1 });
+    expect(unrelated.open).not.toHaveBeenCalled();
+    expect(unsupported.open).not.toHaveBeenCalled();
+  });
+
+  it('keeps a manual disconnect cleared and reconnects directly using the existing grant', async () => {
+    const { hid, device, inspector } = setup();
+    await inspector.connect();
     await inspector.disconnect();
-    expect(inspector.getSnapshot()).toMatchObject({ connected: false, busy: false, device: { model: 'ATOM68' } });
+    await inspector.restore();
+    hid.plug(device);
+    expect(inspector.getSnapshot()).toMatchObject({ device: null, connected: false, authorizedCount: 1 });
+    expect(device.sendReport).toHaveBeenCalledOnce();
+    await inspector.connect();
+    expect(hid.requestDevice).toHaveBeenCalledOnce();
+    expect(device.sendReport).toHaveBeenCalledTimes(2);
+    expect(inspector.getSnapshot().connected).toBe(true);
+  });
+
+  it('clears results on physical unplug and restores an authorized replug', async () => {
+    const { hid, device, inspector } = setup();
+    await inspector.connect();
+    hid.unplug(device);
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, device: null, authorizedCount: 0 });
+    hid.plug(device);
+    await vi.waitFor(() => expect(inspector.getSnapshot().connected).toBe(true), { interval: 1 });
+    await vi.waitFor(() => expect(inspector.getSnapshot().busy).toBe(false), { interval: 1 });
+    expect(hid.requestDevice).toHaveBeenCalledOnce();
+    expect(device.sendReport).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores a late authorized-device enumeration after disconnect', async () => {
+    const { hid, device, inspector } = setup();
+    let resolve!: (devices: HidDevice[]) => void;
+    hid.getDevices.mockImplementation(() => new Promise(done => { resolve = done; }));
+    const restoring = inspector.restore();
+    await inspector.disconnect();
+    resolve([device]);
+    await restoring;
+    expect(device.open).not.toHaveBeenCalled();
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, device: null, busy: false });
+  });
+
+  it('does not open a device unplugged during authorized-device enumeration', async () => {
+    const { hid, device, inspector } = setup();
+    let resolve!: (devices: HidDevice[]) => void;
+    hid.getDevices.mockImplementation(() => new Promise(done => { resolve = done; }));
+    const restoring = inspector.restore();
+    hid.unplug(device);
+    resolve([device]);
+    await restoring;
+    expect(device.open).not.toHaveBeenCalled();
+    expect(inspector.getSnapshot()).toMatchObject({ device: null, authorizedCount: 0, busy: false });
+  });
+
+  it('serializes an unfinished open with disconnect and a subsequent reconnect', async () => {
+    const { device, inspector } = setup();
+    let finishOpen!: () => void;
+    device.open.mockImplementationOnce(() => new Promise<void>(resolve => {
+      finishOpen = () => { device.opened = true; resolve(); };
+    }));
+    const connecting = inspector.connect();
+    await vi.waitFor(() => expect(device.open).toHaveBeenCalledOnce(), { interval: 1 });
+    const disconnecting = inspector.disconnect();
+    expect(inspector.getSnapshot().device).toBeNull();
+    finishOpen();
+    await Promise.all([connecting, disconnecting]);
+    expect(device.opened).toBe(false);
+    expect(device.sendReport).not.toHaveBeenCalled();
+    await inspector.connect();
+    expect(device.open).toHaveBeenCalledTimes(2);
+    expect(device.close).toHaveBeenCalledOnce();
+    expect(inspector.getSnapshot().connected).toBe(true);
+    expect(device.opened).toBe(true);
+  });
+
+  it('never restores cleared information from a cancelled firmware query', async () => {
+    const { device, inspector } = setup();
+    device.reply = false;
+    const connecting = inspector.connect();
+    await vi.waitFor(() => expect(device.sendReport).toHaveBeenCalledOnce(), { interval: 1 });
+    await inspector.disconnect();
+    await connecting;
+    device.emit(versionReport());
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, device: null, error: null, busy: false });
+  });
+
+  it('retains an existing connection when choosing another device fails', async () => {
+    const { hid, device, inspector } = setup();
+    await inspector.connect();
+    const previous = inspector.getSnapshot().device;
+    hid.requestDevice.mockRejectedValueOnce(new DOMException('Cancelled', 'NotFoundError'));
+    await inspector.connect(true);
+    expect(inspector.getSnapshot().device).toBe(previous);
+    expect(inspector.getSnapshot().connected).toBe(true);
+    expect(device.close).not.toHaveBeenCalled();
+  });
+
+  it('allows first-time authorization after a discovery failure', async () => {
+    const { hid, inspector } = setup();
+    hid.getDevices.mockRejectedValueOnce(new Error('discovery failed'));
+    await inspector.restore();
+    expect(inspector.getSnapshot()).toMatchObject({ busy: false, error: 'discovery failed' });
+    const connecting = inspector.connect();
+    expect(hid.requestDevice).toHaveBeenCalledOnce();
+    await connecting;
+    expect(inspector.getSnapshot()).toMatchObject({ connected: true, error: null });
+  });
+
+  it('shows a revoked grant as an error and permits choosing a device again', async () => {
+    const { hid, device, inspector } = setup();
+    hid.authorized = [device];
+    device.open.mockRejectedValueOnce(new DOMException('Permission revoked', 'NotAllowedError'));
+    await inspector.restore();
+    expect(inspector.getSnapshot()).toMatchObject({ connected: false, busy: false, authorizedCount: 0 });
+    expect(inspector.getSnapshot().error).toMatch(/权限/);
+    expect(device.sendReport).not.toHaveBeenCalled();
+    await inspector.connect();
+    expect(hid.requestDevice).toHaveBeenCalledOnce();
+    expect(inspector.getSnapshot().connected).toBe(true);
+  });
+
+  it('clears partial information and errors when a failed-query device is unplugged', async () => {
+    const { hid, device, inspector } = setup();
+    device.reply = false;
+    await inspector.connect();
+    expect(inspector.getSnapshot().device).not.toBeNull();
+    expect(inspector.getSnapshot().error).not.toBeNull();
+    hid.unplug(device);
+    expect(inspector.getSnapshot()).toMatchObject({ device: null, error: null, connected: false });
   });
 });

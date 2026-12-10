@@ -36,7 +36,7 @@ main { padding: 16px 0; }
 .status-light.connected { background: #1d9570; box-shadow: 0 0 0 3px #1d957011; }
 .status-light.busy { background: var(--blue); }
 .connection-copy p { font-size: 13px; line-height: 1.6; color: var(--muted); margin: 5px 0 0; }
-.connection-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.connection-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .button { border: 1px solid transparent; border-radius: 7px; min-height: 36px; padding: 7px 14px; font-size: 14px; font-weight: 550; cursor: pointer; white-space: nowrap; }
 .button.primary { color: #fff; background: var(--blue); }
 .button.primary:hover:not(:disabled) { background: #184ac6; }

@@ -13,6 +13,9 @@
 | IDEA-005 | 2026-12-10 | “界面太松散了，应该把这些参数都列到一起，紧凑一些，并且这个头部太大了” | 已实现 | [compact-device-inspector](changes/compact-device-inspector/proposal.md)，缩小头部并集中排列参数，已发布；[验证记录](changes/compact-device-inspector/verification.md) |
 | IDEA-006 | 2026-12-10 | “建立openspec，我有很多想法，需要都记录下来” | 已建立 | 本目录、想法收件箱、基线规范及 Codex 项目约定已建立；后续想法继续追加 |
 | IDEA-007 | 2026-12-10 | 参考原项目和其他项目的通信、协议与格式，自己实现项目 | 持续进行 | [设计草案与资料来源](../docs/design.md)。复用代码时保留适用的许可声明 |
+| IDEA-008 | 2026-12-10 | “我点击连接，弹窗显示已连接，为什么这里不直接显示连接信息？还需要我再次点击选择？” | 已实现，待发布 | [improve-device-connection](changes/improve-device-connection/proposal.md)，复用已授权设备并自动显示信息 |
+| IDEA-009 | 2026-12-10 | “我点击断开连接，按说应该清空页面，但是还是显示已连接的探测信息” | 已实现，待发布 | [improve-device-connection](changes/improve-device-connection/proposal.md)，断开即清空，阻止过期响应恢复结果 |
+| IDEA-010 | 2026-12-10 | “再给我加上图标，这里太丑了” | 已实现，待发布 | [improve-device-connection](changes/improve-device-connection/proposal.md)，浏览器标签页使用小键盘图标 |
 
 ## 早期草案中的方向
 
@@ -36,10 +39,10 @@
 
 ## 新想法模板
 
-后续依次使用 IDEA-008、IDEA-009 等编号。需要展开讨论时，可在表格下增加对应的小节。
+后续依次使用 IDEA-011、IDEA-012 等编号。需要展开讨论时，可在表格下增加对应的小节。
 
 ```text
-编号：IDEA-008
+编号：IDEA-011
 日期：
 用户原话或原意：
 想解决的问题：
