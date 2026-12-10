@@ -43,4 +43,6 @@ pnpm check
 
 ## 协议资料
 
+[NiZ 按键与专用功能研究](docs/research/niz-keycodes.md) · [0–255 码位索引](docs/research/niz-keycode-catalog.md)
+
 版本命令和接口匹配依据见 [cbingb666/niz-web 的 ATOM68 研究记录](https://github.com/cbingb666/niz-web/blob/395a8f8e46ab677ecf30536c3e756ab7e68c2683/docs/atom68-research.md)，浏览器传输使用 [WebHID API](https://developer.chrome.com/docs/capabilities/hid)。更多来源和本机观察记录见设计草案。

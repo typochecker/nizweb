@@ -16,6 +16,8 @@
 | IDEA-008 | 2026-12-10 | “我点击连接，弹窗显示已连接，为什么这里不直接显示连接信息？还需要我再次点击选择？” | 已实现 | [improve-device-connection](changes/improve-device-connection/proposal.md)，复用已授权设备并自动显示信息 |
 | IDEA-009 | 2026-12-10 | “我点击断开连接，按说应该清空页面，但是还是显示已连接的探测信息” | 已实现 | [improve-device-connection](changes/improve-device-connection/proposal.md)，断开即清空，阻止过期响应恢复结果 |
 | IDEA-010 | 2026-12-10 | “再给我加上图标，这里太丑了” | 已实现 | [improve-device-connection](changes/improve-device-connection/proposal.md)，浏览器标签页使用小键盘图标 |
+| IDEA-011 | 2026-12-10 | 暂时不继续写代码，先梳理各按键的值，收集 NiZ 自带的特殊功能键 | 第一轮资料已整理 | [研究说明](../docs/research/niz-keycodes.md)、[完整码位索引](../docs/research/niz-keycode-catalog.md)。保留型号、版本和证据差异，尚未形成应用能力表 |
+| IDEA-012 | 2026-12-10 | “可以去github上搜集一些类似项目……这些信息就藏在他们的代码中” | 首批检索与代码核对完成 | 已阅读七个相关 GitHub 仓库的代码或手册；[来源与阅读位置](../docs/research/niz-keycodes.md)。后续继续交叉验证，当前不实施编辑器 |
 
 ## 早期草案中的方向
 
@@ -39,10 +41,10 @@
 
 ## 新想法模板
 
-后续依次使用 IDEA-011、IDEA-012 等编号。需要展开讨论时，可在表格下增加对应的小节。
+后续依次使用 IDEA-013、IDEA-014 等编号。需要展开讨论时，可在表格下增加对应的小节。
 
 ```text
-编号：IDEA-011
+编号：IDEA-013
 日期：
 用户原话或原意：
 想解决的问题：
